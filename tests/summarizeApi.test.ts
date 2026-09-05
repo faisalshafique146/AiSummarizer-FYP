@@ -151,7 +151,7 @@ describe("summarize API handler", () => {
     expect(response.status).toBe(200);
     expect(payload).toEqual({ ok: true, summary: "A concise result." });
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.any(String),
+      "https://router.huggingface.co/hf-inference/models/facebook/bart-large-cnn",
       expect.objectContaining({
         body: JSON.stringify({
           inputs: validSource,

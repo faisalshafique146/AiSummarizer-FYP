@@ -35,7 +35,7 @@ type SummarizeTextValidation =
   | { valid: false; error: SummarizeError };
 
 const modelEndpoint =
-  "https://router.huggingface.co/hf-inference/models/sshleifer/distilbart-cnn-12-6";
+  "https://router.huggingface.co/hf-inference/models/facebook/bart-large-cnn";
 // Keep the provider deadline below Vercel's function deadline so the route has
 // time to return a typed JSON error instead of being terminated by the platform.
 const upstreamTimeoutMilliseconds = 25_000;

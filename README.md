@@ -123,7 +123,7 @@ Vite serves the frontend and mounts the same handler used by Vercel at `/api/sum
 
 Firebase web configuration identifies a client app; it is not equivalent to a private server credential. It should still be paired with appropriate Firebase authorized domains and API-key restrictions.
 
-Never prefix the Hugging Face token with `VITE_`. Vite deliberately exposes `VITE_*` variables to browser code. Keep real values only in ignored local files and deployment environment settings; `.env.example` contains placeholders only.
+Vite exposes only the four Firebase web settings listed above. Keep `HUGGING_FACE_API_TOKEN` server-side in an ignored local file or in deployment settings. Never put server credentials in the public Firebase configuration. The example file contains placeholders only.
 
 For Vercel, configure all five variables in Project Settings for each required environment. Environment changes require a new deployment. The included `vercel.json` preserves React Router deep links and configures the API function's maximum duration.
 

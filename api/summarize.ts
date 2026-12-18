@@ -371,8 +371,9 @@ export default {
         request,
         process.env.HUGGING_FACE_API_TOKEN,
       );
-    } catch (error: unknown) {
-      console.error("Unhandled summarization function error", error);
+    } catch {
+      // Exception details can include headers, request text or provider data.
+      console.error("Unhandled summarization function error");
       return errorResponse(500, invocationFailure);
     }
   },

@@ -38,6 +38,7 @@ coverage/
 # Only sanitized example/template files belong in version control.
 .env
 .env.*
+.envrc
 !.env.example
 !.env.*.example
 !.env.sample
@@ -86,6 +87,15 @@ ui-debug.log*
 # Private credentials and certificate containers
 .aws/
 .secrets/
+.netrc
+_netrc
+*firebase-adminsdk*.json
+serviceAccountKey*.json
+service-account*.json
+credentials.json
+client_secret*.json
+*.jks
+*.keystore
 *.pem
 *.key
 *.p8

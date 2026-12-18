@@ -1,15 +1,7 @@
 import { initializeApp, type FirebaseOptions } from "firebase/app";
 import { getAuth } from "firebase/auth";
 
-type FirebaseEnvironmentVariable =
-  | "VITE_FIREBASE_API_KEY"
-  | "VITE_FIREBASE_AUTH_DOMAIN"
-  | "VITE_FIREBASE_PROJECT_ID"
-  | "VITE_FIREBASE_APP_ID";
-
-function requireEnvironmentVariable(name: FirebaseEnvironmentVariable): string {
-  const value = import.meta.env[name];
-
+function requireEnvironmentVariable(name: string, value: string | undefined): string {
   if (!value) {
     throw new Error(`Missing Firebase environment variable: ${name}`);
   }
@@ -17,11 +9,12 @@ function requireEnvironmentVariable(name: FirebaseEnvironmentVariable): string {
   return value;
 }
 
+// Static reads let Vite inline only the four public Firebase web settings.
 const firebaseConfig: FirebaseOptions = {
-  apiKey: requireEnvironmentVariable("VITE_FIREBASE_API_KEY"),
-  authDomain: requireEnvironmentVariable("VITE_FIREBASE_AUTH_DOMAIN"),
-  projectId: requireEnvironmentVariable("VITE_FIREBASE_PROJECT_ID"),
-  appId: requireEnvironmentVariable("VITE_FIREBASE_APP_ID"),
+  apiKey: requireEnvironmentVariable("VITE_FIREBASE_API_KEY", import.meta.env.VITE_FIREBASE_API_KEY),
+  authDomain: requireEnvironmentVariable("VITE_FIREBASE_AUTH_DOMAIN", import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+  projectId: requireEnvironmentVariable("VITE_FIREBASE_PROJECT_ID", import.meta.env.VITE_FIREBASE_PROJECT_ID),
+  appId: requireEnvironmentVariable("VITE_FIREBASE_APP_ID", import.meta.env.VITE_FIREBASE_APP_ID),
 };
 
 const firebaseApp = initializeApp(firebaseConfig);

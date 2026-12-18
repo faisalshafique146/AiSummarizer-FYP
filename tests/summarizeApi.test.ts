@@ -50,12 +50,12 @@ describe("summarize API handler", () => {
     });
   });
 
-  it("normalizes unexpected invocation failures as JSON", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("keeps unexpected exception details out of logs and API responses", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const request = postRequest({ text: validSource });
     Object.defineProperty(request, "method", {
       get() {
-        throw new Error("unexpected invocation failure");
+        throw new Error("Sensitive request details", { cause: validSource });
       },
     });
 
@@ -63,6 +63,9 @@ describe("summarize API handler", () => {
     const payload: unknown = await response.json();
 
     expect(response.status).toBe(500);
+    expect(log).toHaveBeenCalledExactlyOnceWith("Unhandled summarization function error");
+    expect(JSON.stringify(payload)).not.toContain("Sensitive request details");
+    expect(JSON.stringify(payload)).not.toContain(validSource);
     expect(payload).toMatchObject({
       ok: false,
       error: { code: "UPSTREAM_FAILURE", retryable: true },

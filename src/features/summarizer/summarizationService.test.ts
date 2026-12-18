@@ -82,4 +82,23 @@ describe("summarization client service", () => {
       },
     });
   });
+
+  it("preserves the quota error and disables retry instead of reporting an invalid response", async () => {
+    const error = {
+      code: "PROVIDER_QUOTA_EXCEEDED",
+      message:
+        "The summarization service needs inference credits. The site owner must add credits before summaries can be generated.",
+      retryable: false,
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockResolvedValue(
+        Response.json({ ok: false, error }, { status: 503 }),
+      ),
+    );
+
+    await expect(
+      summarizeText(validSource, new AbortController().signal),
+    ).rejects.toMatchObject({ details: error });
+  });
 });

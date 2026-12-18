@@ -136,7 +136,32 @@ describe("summarize API handler", () => {
     });
   });
 
-  it("returns a normalized summary from a valid provider response", async () => {
+  it("maps exhausted provider credits to a safe error that cannot be retried", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response("private provider billing details", { status: 402 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await handleSummarizeRequest(
+      postRequest({ text: validSource }),
+      "token",
+    );
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      ok: false,
+      error: {
+        code: "PROVIDER_QUOTA_EXCEEDED",
+        message:
+          "The summarization service needs inference credits. The site owner must add credits before summaries can be generated.",
+        retryable: false,
+      },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nested generation parameters and normalizes a valid provider response", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       Response.json([{ summary_text: "  A concise result.  " }]),
     );
@@ -157,9 +182,11 @@ describe("summarize API handler", () => {
           inputs: validSource,
           parameters: {
             clean_up_tokenization_spaces: true,
-            do_sample: false,
-            max_new_tokens: 13,
-            min_new_tokens: 5,
+            generate_parameters: {
+              do_sample: false,
+              max_new_tokens: 13,
+              min_new_tokens: 5,
+            },
             truncation: "longest_first",
           },
         }),

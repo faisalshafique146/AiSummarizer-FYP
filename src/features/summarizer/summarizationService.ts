@@ -18,6 +18,7 @@ const errorCodes: ReadonlySet<string> = new Set<SummarizeErrorCode>([
   "METHOD_NOT_ALLOWED",
   "MODEL_UNAVAILABLE",
   "NETWORK_FAILURE",
+  "PROVIDER_QUOTA_EXCEEDED",
   "RATE_LIMITED",
   "SERVER_CONFIGURATION",
   "UNUSABLE_SUMMARY",

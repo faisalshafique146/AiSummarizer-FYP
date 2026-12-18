@@ -6,6 +6,7 @@ import {
   type PropsWithChildren,
 } from "react";
 import AuthContext from "./AuthContext";
+import { useToast } from "../../components/ui/useToast";
 import {
   observeAuthState,
   signInUser,
@@ -20,6 +21,7 @@ import type {
 } from "./types";
 
 function AuthProvider({ children }: PropsWithChildren) {
+  const notify = useToast();
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -33,9 +35,10 @@ function AuthProvider({ children }: PropsWithChildren) {
         () => {
           setUser(null);
           setLoading(false);
+          notify({ tone: "warning", message: "We couldn’t restore your session. Please sign in again." });
         },
       ),
-    [],
+    [notify],
   );
 
   const signIn = useCallback(async (

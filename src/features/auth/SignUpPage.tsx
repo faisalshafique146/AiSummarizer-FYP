@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate } from "react-router";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Spinner from "../../components/ui/Spinner";
+import { useToast } from "../../components/ui/useToast";
 import { getAuthErrorMessage } from "./authErrors";
 import AuthField from "./AuthField";
 import AuthPageLayout from "./AuthPageLayout";
@@ -13,6 +14,7 @@ import { useAuth } from "./useAuth";
 
 function SignUpPage() {
   const navigate = useNavigate();
+  const notify = useToast();
   const { user, loading, signUp } = useAuth();
   const {
     clearErrors,
@@ -40,17 +42,23 @@ function SignUpPage() {
         email: values.email,
         password: values.password,
       });
+      notify({ tone: "success", message: "Account created. You’re signed in." });
       void navigate("/", { replace: true });
     } catch (error: unknown) {
-      setError("root", {
-        message: getAuthErrorMessage(error),
-        type: "server",
-      });
+      const message = getAuthErrorMessage(error);
+      setError("root", { message, type: "server" });
+      notify({ tone: "error", message, announcedInline: true });
     }
   };
 
   const handleFormSubmit: SubmitEventHandler<HTMLFormElement> = (event) => {
-    void handleSubmit(submitDetails)(event);
+    void handleSubmit(submitDetails, () => {
+      notify({
+        tone: "warning",
+        message: "Check the highlighted fields to create your account.",
+        announcedInline: true,
+      });
+    })(event);
   };
 
   if (loading) {
@@ -59,7 +67,7 @@ function SignUpPage() {
         title="Checking your session"
         description="Please wait while HiSumz restores your account."
       >
-        <div className="mt-8 flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400" role="status">
+        <div className="auth-loading" role="status">
           <Spinner />
           Loading your account...
         </div>
@@ -78,7 +86,7 @@ function SignUpPage() {
     >
       <form
         aria-busy={isSubmitting}
-        className="mt-8 flex flex-col gap-5"
+        className="auth-form"
         noValidate
         onSubmit={handleFormSubmit}
       >
@@ -126,10 +134,10 @@ function SignUpPage() {
         >
           Create account
         </Button>
-        <p className="text-center text-sm text-slate-600 dark:text-slate-400">
+        <p className="auth-switch">
           Already have an account?{" "}
           <Link
-            className="font-semibold text-blue-700 hover:text-blue-800 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
+            className="text-link"
             to="/sign-in"
           >
             Sign in

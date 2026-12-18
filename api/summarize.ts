@@ -11,6 +11,7 @@ type SummarizeErrorCode =
   | "INVALID_REQUEST"
   | "METHOD_NOT_ALLOWED"
   | "MODEL_UNAVAILABLE"
+  | "PROVIDER_QUOTA_EXCEEDED"
   | "RATE_LIMITED"
   | "SERVER_CONFIGURATION"
   | "UNUSABLE_SUMMARY"
@@ -163,6 +164,15 @@ function validateRequestBody(
 }
 
 function mapUpstreamFailure(response: Response): Response {
+  if (response.status === 402) {
+    return errorResponse(503, {
+      code: "PROVIDER_QUOTA_EXCEEDED",
+      message:
+        "The summarization service needs inference credits. The site owner must add credits before summaries can be generated.",
+      retryable: false,
+    });
+  }
+
   if (response.status === 401 || response.status === 403) {
     return errorResponse(503, {
       code: "SERVER_CONFIGURATION",
@@ -277,9 +287,11 @@ export async function handleSummarizeRequest(
         inputs: validation.request.text,
         parameters: {
           clean_up_tokenization_spaces: true,
-          do_sample: false,
-          max_new_tokens: getMaximumSummaryTokens(validation.request.text),
-          min_new_tokens: minimumSummaryTokens,
+          generate_parameters: {
+            do_sample: false,
+            max_new_tokens: getMaximumSummaryTokens(validation.request.text),
+            min_new_tokens: minimumSummaryTokens,
+          },
           truncation: "longest_first",
         },
       }),

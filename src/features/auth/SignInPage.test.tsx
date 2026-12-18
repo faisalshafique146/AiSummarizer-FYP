@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { FirebaseError } from "firebase/app";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
+import ToastProvider from "../../components/ui/ToastProvider";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ThemeProvider from "../theme/ThemeProvider";
 import SignInPage from "./SignInPage";
@@ -18,10 +19,14 @@ const signIn = vi.fn<AuthContextValue["signIn"]>();
 function renderSignInPage() {
   return render(
     <ThemeProvider>
-      <MemoryRouter>
-        <SignInPage />
+      <MemoryRouter initialEntries={["/sign-in"]}>
+        <Routes>
+          <Route path="/sign-in" element={<SignInPage />} />
+          <Route path="/" element={<p>Workspace</p>} />
+        </Routes>
       </MemoryRouter>
     </ThemeProvider>,
+    { wrapper: ToastProvider },
   );
 }
 
@@ -60,7 +65,22 @@ describe("SignInPage", () => {
 
     expect(await screen.findByText("Email is required.")).toBeVisible();
     expect(screen.getByText("Password is required.")).toBeVisible();
+    expect(screen.getByText("Check the highlighted fields to sign in.")).toBeVisible();
     expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it("keeps the success toast after redirecting to the workspace", async () => {
+    signIn.mockResolvedValueOnce();
+    const user = userEvent.setup();
+    renderSignInPage();
+    await user.type(screen.getByLabelText("Email address"), "reader@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    expect(await screen.findByText("Workspace")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("You’re signed in.");
+    await user.click(screen.getByRole("button", { name: "Dismiss notification" }));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("maps Firebase failures to a friendly form error", async () => {

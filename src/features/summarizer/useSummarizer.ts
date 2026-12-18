@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useToast } from "../../components/ui/useToast";
 import { summarizeText } from "./summarizationService";
 import {
   SummarizationError,
@@ -31,6 +32,7 @@ function unexpectedApiError(): SummarizeError {
 }
 
 export function useSummarizer() {
+  const notify = useToast();
   const [input, setInputState] = useState("");
   const [requestState, setRequestState] =
     useState<SummarizerRequestState>(idleState);
@@ -60,6 +62,7 @@ export function useSummarizer() {
 
     if (!validation.valid) {
       setRequestState(validationError(validation.error));
+      notify({ tone: "warning", message: validation.error.message, announcedInline: true });
       return;
     }
 
@@ -75,25 +78,26 @@ export function useSummarizer() {
 
       if (activeRequestRef.current === controller && !controller.signal.aborted) {
         setRequestState({ status: "success", summary });
+        notify({ tone: "success", message: "Your summary is ready.", announcedInline: true });
       }
     } catch (error: unknown) {
       if (activeRequestRef.current !== controller || controller.signal.aborted) {
         return;
       }
 
-      if (error instanceof SummarizationError) {
-        const isValidationError =
-          error.details.code === "EMPTY_TEXT" ||
-          error.details.code === "INPUT_TOO_SHORT" ||
-          error.details.code === "INPUT_TOO_LARGE";
-
-        setRequestState({
-          status: isValidationError ? "validation-error" : "api-error",
-          error: error.details,
-        });
-      } else {
-        setRequestState({ status: "api-error", error: unexpectedApiError() });
-      }
+      const details = error instanceof SummarizationError ? error.details : unexpectedApiError();
+      const invalidInput = details.code === "EMPTY_TEXT" ||
+        details.code === "INPUT_TOO_SHORT" || details.code === "INPUT_TOO_LARGE";
+      setRequestState({
+        status: invalidInput ? "validation-error" : "api-error",
+        error: details,
+      });
+      notify({
+        tone: invalidInput || details.code === "UNUSABLE_SUMMARY" || details.code === "RATE_LIMITED"
+          ? "warning" : "error",
+        message: details.message,
+        announcedInline: true,
+      });
     } finally {
       if (activeRequestRef.current === controller) {
         activeRequestRef.current = null;

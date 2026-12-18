@@ -1,4 +1,5 @@
 import { useTheme } from "../features/theme/useTheme";
+import { useToast } from "./ui/useToast";
 
 function MoonIcon() {
   return (
@@ -29,6 +30,7 @@ function SunIcon() {
 }
 
 function ThemeToggle() {
+  const notify = useToast();
   const { theme, toggleTheme } = useTheme();
   const dark = theme === "dark";
   const label = dark ? "Switch to light mode" : "Switch to dark mode";
@@ -37,8 +39,11 @@ function ThemeToggle() {
     <button
       aria-label={label}
       aria-pressed={dark}
-      className="flex size-10 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-600 transition-colors hover:border-slate-500 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white dark:focus-visible:ring-offset-slate-950"
-      onClick={toggleTheme}
+      className="theme-toggle"
+      onClick={() => {
+        toggleTheme();
+        notify({ tone: "info", message: dark ? "Light mode enabled." : "Dark mode enabled." });
+      }}
       title={label}
       type="button"
     >

@@ -15,12 +15,12 @@ function Alert({
 }: AlertProps) {
   const toneClasses =
     tone === "error"
-      ? "border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950/50 dark:text-red-200"
-      : "border-blue-200 bg-blue-50 text-blue-950 dark:border-blue-900 dark:bg-blue-950/50 dark:text-blue-200";
+      ? "alert-error"
+      : "alert-info";
 
   return (
     <div
-      className={`break-words rounded-md border px-4 py-3 text-sm ${toneClasses} ${className}`}
+      className={`alert ${toneClasses} ${className}`}
       role={tone === "error" ? "alert" : "status"}
     >
       {title ? <p className="font-semibold">{title}</p> : null}

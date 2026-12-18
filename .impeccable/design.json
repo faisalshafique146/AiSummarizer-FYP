@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-18T09:34:56.639390+00:00",
+  "title": "Design System: HiSumz",
+  "extensions": {
+    "colorMeta": {
+      "orange": {
+        "role": "primary",
+        "displayName": "Cutting orange",
+        "canonical": "#ff733c",
+        "tonalRamp": [
+          "#481a0a",
+          "#713013",
+          "#a43810",
+          "#d74f17",
+          "#ff733c",
+          "#ffab87",
+          "#ffd3be",
+          "#fff0e8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Condensed display",
+        "purpose": "Uppercase landing, account, and workspace headings."
+      },
+      "body": {
+        "displayName": "Reading text",
+        "purpose": "Source, summary, and supporting text."
+      }
+    },
+    "shadows": [
+      {
+        "name": "toast",
+        "value": "0 8px 28px #0003",
+        "purpose": "Floating feedback only."
+      },
+      {
+        "name": "input-focus",
+        "value": "0 0 0 3px var(--focus-soft)",
+        "purpose": "Focus state."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16, 1, .3, 1)",
+        "purpose": "Control and example-highlight transitions."
+      },
+      {
+        "name": "control-duration",
+        "value": "180ms",
+        "purpose": "Interactive control feedback."
+      },
+      {
+        "name": "highlight-duration",
+        "value": "220ms",
+        "purpose": "Source example emphasis."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop",
+        "value": "1100px"
+      },
+      {
+        "name": "stacked-workspace",
+        "value": "1023px"
+      },
+      {
+        "name": "mobile",
+        "value": "767px"
+      },
+      {
+        "name": "small-mobile",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main action, including generate and account creation.",
+      "html": "<button class=\"ds-button ds-primary\">Generate summary</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 18px;border:1px solid transparent;border-radius:8px;font:700 14px/1.4 var(--font-body,Manrope,sans-serif);cursor:pointer;transition:background-color 180ms cubic-bezier(.16,1,.3,1)}.ds-button:focus-visible{outline:3px solid var(--focus,#b43d10);outline-offset:4px}.ds-button:disabled{opacity:.48;cursor:not-allowed}.ds-primary{background:#ff733c;color:#17171b}.ds-primary:hover{background:#ff8b5c}.ds-primary:active{background:#f2652b}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting actions such as cancel and copy.",
+      "html": "<button class=\"ds-button ds-secondary\">Copy</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 18px;border:1px solid transparent;border-radius:8px;font:700 14px/1.4 var(--font-body,Manrope,sans-serif);cursor:pointer;transition:background-color 180ms cubic-bezier(.16,1,.3,1)}.ds-button:focus-visible{outline:3px solid var(--focus,#b43d10);outline-offset:4px}.ds-button:disabled{opacity:.48;cursor:not-allowed}.ds-secondary{background:var(--surface,#fff);border-color:var(--line,#d9d4ce);color:var(--text,#242329)}.ds-secondary:hover,.ds-secondary:active{background:var(--surface-secondary,#f0ede8);border-color:var(--line-strong,#b6afa7)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet supporting actions, including clearing input.",
+      "html": "<button class=\"ds-button ds-ghost\">Clear</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 18px;border:1px solid transparent;border-radius:8px;font:700 14px/1.4 var(--font-body,Manrope,sans-serif);cursor:pointer;transition:background-color 180ms cubic-bezier(.16,1,.3,1)}.ds-button:focus-visible{outline:3px solid var(--focus,#b43d10);outline-offset:4px}.ds-button:disabled{opacity:.48;cursor:not-allowed}.ds-ghost{background:transparent;color:var(--muted,#69656a)}.ds-ghost:hover,.ds-ghost:active{background:var(--surface-secondary,#f0ede8);color:var(--text,#242329)}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "text-input",
+      "description": "Labeled fields with visible focus and invalid state.",
+      "html": "<label class=\"ds-label\" for=\"ds-email\">Email address</label><input class=\"ds-input\" id=\"ds-email\" type=\"email\" autocomplete=\"email\" />",
+      "css": ".ds-label{display:block;margin-bottom:8px;color:var(--text,#242329);font:700 12px var(--font-body,Manrope,sans-serif)}.ds-input{box-sizing:border-box;width:100%;min-height:48px;padding:12px 14px;border:1px solid var(--line-strong,#b6afa7);border-radius:8px;background:var(--surface,#fff);color:var(--text,#242329);font:16px var(--font-body,Manrope,sans-serif);outline:none}.ds-input:hover{border-color:var(--accent-text,#a43810)}.ds-input:focus-visible,.ds-input:active{border-color:var(--focus,#b43d10);box-shadow:0 0 0 3px #ff733c33}.ds-input[aria-invalid=true]{border-color:var(--error,#b3292c)}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Slim utility strip with brand and account action.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Example navigation\"><a class=\"ds-brand\" href=\"/\">HiSumz<span>.</span></a><a class=\"ds-button ds-primary\" href=\"/sign-up\">Create account</a></nav>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:11px 18px;border:1px solid transparent;border-radius:8px;font:700 14px/1.4 var(--font-body,Manrope,sans-serif);cursor:pointer;transition:background-color 180ms cubic-bezier(.16,1,.3,1)}.ds-button:focus-visible{outline:3px solid var(--focus,#b43d10);outline-offset:4px}.ds-button:disabled{opacity:.48;cursor:not-allowed}.ds-nav{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:84px;background:var(--surface,#fff);color:var(--text,#242329)}.ds-brand{font:800 25px var(--font-body,Manrope,sans-serif);letter-spacing:-.035em;text-decoration:none;color:inherit}.ds-brand span{color:#ff733c}.ds-brand:hover,.ds-brand:active{color:var(--accent-text,#a43810)}.ds-brand:focus-visible{outline:3px solid var(--focus,#b43d10);outline-offset:4px}.ds-primary{background:#ff733c;color:#17171b;text-decoration:none}.ds-primary:hover{background:#ff8b5c}.ds-primary:active{background:#f2652b}"
+    },
+    {
+      "name": "Reading Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat, bordered frame for the source/result workspace.",
+      "html": "<section class=\"ds-panel\"><h3 class=\"ds-title\">Your summary</h3><p class=\"ds-copy\">Review the result alongside the source.</p></section>",
+      "css": ".ds-panel{padding:26px;border:1px solid var(--line,#d9d4ce);border-radius:16px;background:var(--surface,#fff);color:var(--text,#242329)}.ds-title{margin:0;font:700 24px/1.2 var(--font-display,Barlow Condensed,sans-serif);text-transform:uppercase}.ds-copy{margin:12px 0 0;color:var(--muted,#69656a);font:14px/1.8 var(--font-body,Manrope,sans-serif)}"
+    },
+    {
+      "name": "Perforated Rail",
+      "kind": "custom",
+      "refersTo": "film-rail",
+      "description": "Decorative sequence connecting the orange landing and authentication surfaces.",
+      "html": "<div class=\"ds-rail\" aria-hidden=\"true\"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>",
+      "css": ".ds-rail{display:flex;gap:12px;overflow:hidden;padding:20px;background:#ff733c}.ds-rail span{width:15px;height:10px;flex:0 0 15px;border-radius:2px;background:#17171b}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Cutting room",
+    "overview": "HiSumz treats shortening text as a deliberate edit. Vivid orange fields, condensed capitals, charcoal framing, and a perforated rail give the landing and authentication pages a colorful, professional identity.\n\nReading surfaces stay calm and clearly divided: source and summary occupy adjacent windows, with the result receiving a warmer tone. Compact rectangular controls and restrained state transitions carry the same identity into the working interface.",
+    "keyCharacteristics": [
+      "Vivid orange and charcoal framing.",
+      "Condensed display capitals with comfortable reading text.",
+      "Flat, divided reading windows and compact controls.",
+      "A perforated rail linking landing and authentication."
+    ],
+    "rules": [],
+    "dos": [
+      "Do use orange (#ff733c) with charcoal (#17171b) for the brand fields and primary actions.",
+      "Do use Barlow Condensed 700 for display capitals and Manrope for readable source, summary, labels, and controls.",
+      "Do preserve the 3px visible focus treatment, semantic feedback, and reduced-motion behavior.",
+      "Do stack source before summary at the implemented breakpoints."
+    ],
+    "donts": [
+      "Don't add decorative shadows to the flat reading panels; the implemented floating toast uses 0 8px 28px #0003.",
+      "Don't use condensed display capitals for source or summary paragraphs.",
+      "Don't hard-code light surface or text colors into shared workspace and authentication controls.",
+      "Don't replace the labeled source/summary example with unsupported product claims."
+    ]
+  }
+}

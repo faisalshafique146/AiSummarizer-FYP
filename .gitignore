@@ -1,32 +1,56 @@
-# Dependencies
+# HiSumz: React / TypeScript / Vite / Vitest / Firebase / Vercel
+# Keep package-lock.json, source assets, tests, and shared project configuration.
+
+# Installed dependencies and package-manager caches
 node_modules/
+.npm/
+.pnpm-store/
+.yarn/cache/
+.yarn/unplugged/
+.yarn/install-state.gz
+.yarn/build-state.yml
+.pnp.*
 
-# Production builds
-dist/
-dist-ssr/
-build/
-out/
+# Generated production output (root only; do not hide source directories)
+/dist/
+/dist-ssr/
+/build/
+/out/
 
-# Test and coverage output
+# Test, coverage, and browser-run output; keep tests and snapshot baselines
 coverage/
 .nyc_output/
-test-results/
-playwright-report/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
 
-# Tool caches
+# Build, lint, and test caches
 .vite/
+.vite-temp/
+.vitest/
 .cache/
 .eslintcache
+*.eslintcache
 *.tsbuildinfo
 
-# Environment variables and local configuration
+# Environment values and machine-specific overrides
+# Only sanitized example/template files belong in version control.
 .env
 .env.*
 !.env.example
 !.env.*.example
+!.env.sample
+!.env.*.sample
+!.env.template
+!.env.*.template
 *.local
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
 
-# Logs
+# Logs and Node diagnostic reports
 logs/
 *.log
 npm-debug.log*
@@ -34,59 +58,99 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+report.*.json
 
 # Process and runtime files
 *.pid
 *.pid.lock
 *.seed
 
-# Package-manager caches
-.npm/
-.yarn/
-.pnpm-store/
-
-# Deployment platform metadata
+# Local deployment links and emulator state; keep vercel.json and Firebase rules
 .vercel/
 .netlify/
 .firebase/
 
-# Local emulators and databases
+# Local emulator logs and database files
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
 *.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
 *.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
 
-# Editor and IDE files
+# Private credentials and certificate containers
+.aws/
+.secrets/
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+
+# Locally installed Impeccable bundles and generated editor integrations
+# Keep project-authored skills, AGENTS.md, and shared agent instructions.
+/.agent/skills/impeccable/
+/.agents/skills/impeccable/
+/.claude/skills/impeccable/
+/.cursor/skills/impeccable/
+/.gemini/skills/impeccable/
+/.claude/agents/impeccable-*.md
+/.cursor/agents/impeccable-*.md
+/.agents/hooks.json
+/.codex/hooks.json
+/.cursor/hooks.json
+/.gemini/settings.json
+
+# Impeccable runtime and disposable design previews
+# Keep PRODUCT.md, DESIGN.md, config.json, design.json, surfaces/, and
+# critique/ignore.md. The live-mode configuration is shared; sessions are local.
+/.impeccable/config.local.json
+/.impeccable/build/
+/.impeccable/mocks/
+/.impeccable/questions/
+/.impeccable/reference/
+/.impeccable/review/
+/.impeccable/wiring/
+/.impeccable/decision-*.json
+/.impeccable/redesign-brief.md
+/.impeccable/live/*
+!/.impeccable/live/config.json
+
+# Editor state; retain useful shared VS Code configuration
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
+!.vscode/launch.json
+!.vscode/tasks.json
 .idea/
 *.suo
 *.ntvs*
-*.njsproj
-*.sln
-*.sw?
+*.sln.docstates
+*.swp
+*.swo
+*~
 
 # Operating-system files
 .DS_Store
+._*
 .AppleDouble
 .LSOverride
 Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 
-# Temporary files and archives
-tmp/
-temp/
+# Temporary work and package archives
+/tmp/
+/temp/
 *.tmp
 *.temp
 *.bak
 *.orig
 *.tgz
-
-# Local certificates and private keys
-*.pem
-*.key
-*.p12
-*.pfx

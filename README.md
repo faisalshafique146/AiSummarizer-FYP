@@ -48,7 +48,7 @@ Firebase Authentication is initialized once in `src/lib/firebase.ts`. `AuthProvi
 | Styling | Tailwind CSS 4.3 through `@tailwindcss/vite` |
 | Build tooling | Vite 8.2 |
 | Server endpoint | Vercel Function using Web `Request` and `Response` APIs |
-| AI provider | Hugging Face Inference API, `sshleifer/distilbart-cnn-12-6` |
+| AI provider | Hugging Face Inference API, `facebook/bart-large-cnn` |
 | Testing | Vitest 5, React Testing Library, `user-event`, jsdom |
 | Static analysis | ESLint 10 with strict type-aware TypeScript and React Hooks rules |
 
@@ -126,6 +126,14 @@ Never prefix the Hugging Face token with `VITE_`. Vite deliberately exposes `VIT
 
 For Vercel, configure all five variables in Project Settings for each required environment. Environment changes require a new deployment. The included `vercel.json` preserves React Router deep links and configures the API function's maximum duration.
 
+## Summarization Troubleshooting
+
+If the app reports that inference credits are needed (`PROVIDER_QUOTA_EXCEEDED`), Hugging Face returned HTTP 402. Add credits to the account that owns `HUGGING_FACE_API_TOKEN`; see [Hugging Face pricing and billing](https://huggingface.co/docs/inference-providers/en/pricing). Retrying the request or redeploying alone will not resolve a credit shortage. The internal API returns HTTP 503 with a non-retryable error because the site's service is unavailable.
+
+The token must have **Inference Providers** permission. Keep it in `.env.local` for local development and in Vercel's server environment variables for deployment. If you replace the token, restart the local dev server and redeploy Vercel so each environment uses the new value. Both environments call the same provider through the same handler.
+
+Generation options follow the [summarization API specification](https://huggingface.co/docs/inference-providers/en/tasks/summarization): sampling and length controls belong inside `parameters.generate_parameters`.
+
 ## Quality Checks
 
 Run the complete local gate:
@@ -185,7 +193,7 @@ Do not include real email addresses, access tokens, or private source text in sc
 
 ## Known Limitations
 
-- The fixed DistilBART model is primarily suited to English, news-like prose. It can omit context or produce inaccurate wording; users must review every result.
+- The fixed BART model is primarily suited to English, news-like prose. It can omit context or produce inaccurate wording; users must review every result.
 - Inputs shorter than 30 words or longer than 12,000 characters are rejected. Longer accepted text may still be truncated to the model's context window, so the end of a large document may not influence the result.
 - Firebase Authentication gates the workspace in the client, but `/api/summarize` does not yet verify Firebase ID tokens or apply per-user rate limiting. The provider token is hidden, but the endpoint remains publicly callable.
 - Summaries are not stored. There is no history, URL/file ingestion, export, adjustable length, tone selection, or model selection.

@@ -1,37 +1,50 @@
-interface ToastProps {
-  message: string;
+import { useEffect, useState } from "react";
+import Icon from "./Icon";
+import type { ToastMessage } from "./useToast";
+
+const icons = {
+  success: "check",
+  info: "info",
+  warning: "warning",
+  error: "error",
+} as const;
+
+interface ToastProps extends ToastMessage {
   onDismiss: () => void;
-  tone?: "error" | "success";
 }
 
-function Toast({ message, onDismiss, tone = "success" }: ToastProps) {
-  const toneClasses =
-    tone === "success"
-      ? "border-slate-800 bg-slate-950 text-white"
-      : "border-red-700 bg-red-700 text-white";
+export default function Toast({ message, onDismiss, tone, announcedInline }: ToastProps) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const urgent = tone === "error" || tone === "warning";
+
+  useEffect(() => {
+    if (hovered || focused) return;
+    const timer = window.setTimeout(onDismiss, urgent ? 8000 : 4500);
+    return () => { window.clearTimeout(timer); };
+  }, [focused, hovered, onDismiss, urgent]);
 
   return (
     <div
-      className={`fixed right-4 bottom-4 left-4 z-50 flex max-w-sm items-center gap-3 rounded-md border px-4 py-3 text-sm shadow-lg sm:right-6 sm:left-auto sm:bottom-6 ${toneClasses}`}
-      role={tone === "error" ? "alert" : "status"}
+      className={`toast toast-${tone}`}
+      onPointerEnter={(event) => { if (event.pointerType !== "touch") setHovered(true); }}
+      onPointerLeave={() => { setHovered(false); }}
+      onFocus={() => { setFocused(true); }}
+      onBlur={() => { setFocused(false); }}
+      onKeyDown={(event) => { if (event.key === "Escape") onDismiss(); }}
     >
-      <span
-        className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white/15 text-xs"
-        aria-hidden="true"
-      >
-        {tone === "success" ? "\u2713" : "!"}
+      <span className="toast-icon" aria-hidden="true">
+        <Icon name={icons[tone]} />
       </span>
-      <p>{message}</p>
+      <p role={announcedInline ? undefined : urgent ? "alert" : "status"}>{message}</p>
       <button
         aria-label="Dismiss notification"
-        className="ml-1 rounded p-1 text-white/70 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        className="toast-dismiss"
         onClick={onDismiss}
         type="button"
       >
-        {"\u00d7"}
+        <Icon name="close" />
       </button>
     </div>
   );
 }
-
-export default Toast;

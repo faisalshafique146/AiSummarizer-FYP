@@ -30,7 +30,7 @@ export function applyTheme(theme: Theme): void {
   document.documentElement.style.colorScheme = theme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", dark ? "#0b0f14" : "#f8f8f6");
+    ?.setAttribute("content", dark ? "#17171b" : "#f7f5f2");
 }
 
 export function storeTheme(theme: Theme): void {

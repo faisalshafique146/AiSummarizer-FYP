@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { summarizeText } from "./summarizationService";
+import ToastProvider from "../../components/ui/ToastProvider";
 import SummarizerWorkspace from "./SummarizerWorkspace";
 import {
   MAX_SUMMARIZE_TEXT_LENGTH,
@@ -43,7 +44,7 @@ beforeEach(() => {
 describe("SummarizerWorkspace", () => {
   it("blocks empty, too-short, and over-limit input without making a request", async () => {
     const user = userEvent.setup();
-    render(<SummarizerWorkspace />);
+    render(<SummarizerWorkspace />, { wrapper: ToastProvider });
 
     const input = screen.getByRole("textbox", { name: "Text to summarize" });
     await user.type(input, "   ");
@@ -76,7 +77,7 @@ describe("SummarizerWorkspace", () => {
     const pendingSummary = deferred<string>();
     summarizeTextMock.mockReturnValue(pendingSummary.promise);
     const user = userEvent.setup();
-    render(<SummarizerWorkspace />);
+    render(<SummarizerWorkspace />, { wrapper: ToastProvider });
 
     const input = screen.getByRole("textbox", { name: "Text to summarize" });
     const copyButton = screen.getByRole("button", { name: "Copy" });
@@ -99,6 +100,7 @@ describe("SummarizerWorkspace", () => {
     });
 
     expect(await screen.findByText("A useful summary.")).toBeVisible();
+    expect(screen.getByText("Your summary is ready.")).toBeVisible();
     expect(copyButton).toBeEnabled();
 
     const writeText = vi.spyOn(navigator.clipboard, "writeText");
@@ -106,6 +108,32 @@ describe("SummarizerWorkspace", () => {
 
     expect(writeText).toHaveBeenCalledWith("A useful summary.");
     expect(screen.getByText("Summary copied to your clipboard.")).toBeVisible();
+    expect(screen.queryByText("Your summary is ready.")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Start another summary" }));
+    expect(screen.getByText("Source and summary cleared.")).toBeVisible();
+    expect(input).toHaveValue("");
+  });
+
+  it("warns about a partial paste and ignores a result after cancellation", async () => {
+    const pending = deferred<string>();
+    summarizeTextMock.mockReturnValue(pending.promise);
+    const user = userEvent.setup();
+    render(<SummarizerWorkspace />, { wrapper: ToastProvider });
+    const input = screen.getByRole("textbox", { name: "Text to summarize" });
+    fireEvent.paste(input, {
+      clipboardData: { getData: () => "a".repeat(MAX_SUMMARIZE_TEXT_LENGTH + 1) },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent("Only part of your text fits.");
+    fireEvent.change(input, { target: { value: validSource } });
+    await user.click(screen.getByRole("button", { name: "Generate summary" }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await act(async () => {
+      pending.resolve("Late result.");
+      await pending.promise;
+    });
+    expect(input).toHaveValue(validSource);
+    expect(screen.getByRole("status")).toHaveTextContent("Generation canceled.");
+    expect(screen.queryByText("Late result.")).not.toBeInTheDocument();
   });
 
   it("preserves input after an API failure and supports retry", async () => {
@@ -119,7 +147,7 @@ describe("SummarizerWorkspace", () => {
       )
       .mockResolvedValueOnce("Summary after retry.");
     const user = userEvent.setup();
-    render(<SummarizerWorkspace />);
+    render(<SummarizerWorkspace />, { wrapper: ToastProvider });
 
     const input = screen.getByRole("textbox", { name: "Text to summarize" });
     fireEvent.change(input, { target: { value: validSource } });

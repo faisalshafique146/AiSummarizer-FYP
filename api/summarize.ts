@@ -35,13 +35,9 @@ type SummarizeTextValidation =
   | { valid: true; text: string }
   | { valid: false; error: SummarizeError };
 
-const modelEndpoint =
-  "https://router.huggingface.co/hf-inference/models/facebook/bart-large-cnn";
-// Keep the provider deadline below Vercel's function deadline so the route has
-// time to return a typed JSON error instead of being terminated by the platform.
-const upstreamTimeoutMilliseconds = 25_000;
-const minimumSummaryTokens = 5;
-const maximumSummaryTokens = 160;
+const hubApi = "https://huggingface.co/api";
+// Leave five seconds for Vercel to send a typed response after a queue timeout.
+const upstreamTimeoutMilliseconds = 55_000;
 
 const invocationFailure: SummarizeError = {
   code: "UPSTREAM_FAILURE",
@@ -93,23 +89,8 @@ function validateSummarizeText(input: string): SummarizeTextValidation {
   return { valid: true, text };
 }
 
-function getMaximumSummaryTokens(text: string): number {
-  const proportionalLimit = Math.floor(countWords(text) * 0.45);
-  return Math.min(maximumSummaryTokens, Math.max(12, proportionalLimit));
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
-}
-
-function getSummary(payload: unknown): string | null {
-  const result: unknown = Array.isArray(payload) ? payload[0] : payload;
-
-  if (!isRecord(result) || typeof result.summary_text !== "string") {
-    return null;
-  }
-
-  return result.summary_text.trim() || null;
 }
 
 function errorResponse(
@@ -163,15 +144,16 @@ function validateRequestBody(
   return { valid: true, request: { text: validation.text } };
 }
 
+function quotaFailure(): Response {
+  return errorResponse(503, {
+    code: "PROVIDER_QUOTA_EXCEEDED",
+    message: "The daily ZeroGPU limit has been reached. Try again after the quota resets.",
+    retryable: false,
+  });
+}
+
 function mapUpstreamFailure(response: Response): Response {
-  if (response.status === 402) {
-    return errorResponse(503, {
-      code: "PROVIDER_QUOTA_EXCEEDED",
-      message:
-        "The summarization service needs inference credits. The site owner must add credits before summaries can be generated.",
-      retryable: false,
-    });
-  }
+  if (response.status === 402) return quotaFailure();
 
   if (response.status === 401 || response.status === 403) {
     return errorResponse(503, {
@@ -217,6 +199,82 @@ function mapUpstreamFailure(response: Response): Response {
     message: "The summarization provider could not complete the request.",
     retryable: response.status >= 500,
   });
+}
+
+function invalidProviderResponse(): Response {
+  return errorResponse(502, {
+    code: "UPSTREAM_FAILURE",
+    message: "The summarization service returned an unexpected response.",
+    retryable: true,
+  });
+}
+
+function readSpaceResult(events: string): string | Response {
+  // Gradio emits heartbeats and optional progress before the terminal event.
+  for (const frame of events.split(/\r?\n\r?\n/u)) {
+    const lines = frame.split(/\r?\n/u);
+    const event = lines.find((line) => line.startsWith("event:"))?.slice(6).trim();
+    if (event !== "complete" && event !== "error") continue;
+
+    const data = lines.filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trimStart()).join("\n");
+    if (event === "error") {
+      if (/quota|gpu time limit/iu.test(data)) return quotaFailure();
+      return errorResponse(503, {
+        code: "MODEL_UNAVAILABLE",
+        message: "The summarizer couldn’t finish the request. Try again later.",
+        retryable: true,
+      });
+    }
+
+    const result: unknown = JSON.parse(data);
+    const summary = Array.isArray(result) && typeof result[0] === "string"
+      ? result[0].trim() : "";
+    return summary || invalidProviderResponse();
+  }
+  return invalidProviderResponse();
+}
+
+async function summarizeWithSpace(text: string, token: string, signal: AbortSignal): Promise<string | Response> {
+  const options = {
+    headers: { Authorization: `Bearer ${token}` },
+    redirect: "error",
+    signal,
+  } satisfies RequestInit;
+
+  // Resolve only the runtime token owner's private Space. Never take an
+  // upstream host from a browser request or follow redirects with credentials.
+  const identity = await fetch(`${hubApi}/whoami-v2`, options);
+  if (!identity.ok) return mapUpstreamFailure(identity);
+  const owner: unknown = await identity.json();
+  if (!isRecord(owner) || typeof owner.name !== "string") return invalidProviderResponse();
+
+  const id = `${encodeURIComponent(owner.name)}/hisumz-bart`;
+  const metadata = await fetch(`${hubApi}/spaces/${id}`, options);
+  if (!metadata.ok) return mapUpstreamFailure(metadata);
+  const space: unknown = await metadata.json();
+  if (!isRecord(space) || space.id !== id || space.private !== true ||
+      typeof space.host !== "string" || !/^https:\/\/[a-z0-9-]+\.hf\.space$/u.test(space.host)) {
+    return invalidProviderResponse();
+  }
+
+  const endpoint = `${space.host}/gradio_api/call/summarize`;
+  const queued = await fetch(endpoint, {
+    ...options,
+    method: "POST",
+    headers: { ...options.headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ data: [text] }),
+  });
+  if (!queued.ok) return mapUpstreamFailure(queued);
+  const job: unknown = await queued.json();
+  if (!isRecord(job) || typeof job.event_id !== "string" ||
+      !/^[a-zA-Z0-9_-]{1,128}$/u.test(job.event_id)) {
+    return invalidProviderResponse();
+  }
+
+  const result = await fetch(`${endpoint}/${job.event_id}`, options);
+  if (!result.ok) return mapUpstreamFailure(result);
+  return readSpaceResult(await result.text());
 }
 
 export async function handleSummarizeRequest(
@@ -274,62 +332,25 @@ export async function handleSummarizeRequest(
     });
   }
 
-  let upstreamResponse: Response;
-
+  const signal = AbortSignal.any([
+    request.signal,
+    AbortSignal.timeout(upstreamTimeoutMilliseconds),
+  ]);
+  let summary: string | Response;
   try {
-    upstreamResponse = await fetch(modelEndpoint, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        inputs: validation.request.text,
-        parameters: {
-          clean_up_tokenization_spaces: true,
-          generate_parameters: {
-            do_sample: false,
-            max_new_tokens: getMaximumSummaryTokens(validation.request.text),
-            min_new_tokens: minimumSummaryTokens,
-          },
-          truncation: "longest_first",
-        },
-      }),
-      signal: AbortSignal.timeout(upstreamTimeoutMilliseconds),
-    });
-  } catch {
-    return errorResponse(502, {
+    summary = await summarizeWithSpace(validation.request.text, token, signal);
+  } catch (error: unknown) {
+    if (error instanceof SyntaxError) return invalidProviderResponse();
+    return errorResponse(signal.aborted ? 504 : 502, {
       code: "UPSTREAM_FAILURE",
-      message: "The summarization provider could not be reached.",
+      message: signal.aborted
+        ? "The summarizer took too long. Please try again shortly."
+        : "The summarization provider could not be reached.",
       retryable: true,
     });
   }
 
-  if (!upstreamResponse.ok) {
-    return mapUpstreamFailure(upstreamResponse);
-  }
-
-  let upstreamPayload: unknown;
-
-  try {
-    upstreamPayload = await upstreamResponse.json();
-  } catch {
-    return errorResponse(502, {
-      code: "UPSTREAM_FAILURE",
-      message: "The summarization provider returned an invalid response.",
-      retryable: true,
-    });
-  }
-
-  const summary = getSummary(upstreamPayload);
-
-  if (!summary) {
-    return errorResponse(502, {
-      code: "UPSTREAM_FAILURE",
-      message: "The summarization provider returned an unexpected response.",
-      retryable: true,
-    });
-  }
+  if (summary instanceof Response) return summary;
 
   if (countWords(summary) >= countWords(validation.request.text)) {
     return errorResponse(422, {

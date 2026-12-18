@@ -20,6 +20,17 @@ function postRequest(body: unknown): Request {
   });
 }
 
+const space = { id: "reader/hisumz-bart", private: true, host: "https://reader-hisumz-bart.hf.space" };
+
+function mockSpace() {
+  const fetchMock = vi.fn<typeof fetch>()
+    .mockResolvedValueOnce(Response.json({ name: "reader" }))
+    .mockResolvedValueOnce(Response.json(space))
+    .mockResolvedValueOnce(Response.json({ event_id: "job123" }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -136,11 +147,10 @@ describe("summarize API handler", () => {
     });
   });
 
-  it("maps exhausted provider credits to a safe error that cannot be retried", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response("private provider billing details", { status: 402 }),
+  it("keeps quota errors from a queued job private and non-retryable", async () => {
+    const fetchMock = mockSpace().mockResolvedValueOnce(
+      new Response('event: error\ndata: "GPU quota exceeded: private account details"\n\n'),
     );
-    vi.stubGlobal("fetch", fetchMock);
 
     const response = await handleSummarizeRequest(
       postRequest({ text: validSource }),
@@ -154,52 +164,58 @@ describe("summarize API handler", () => {
       error: {
         code: "PROVIDER_QUOTA_EXCEEDED",
         message:
-          "The summarization service needs inference credits. The site owner must add credits before summaries can be generated.",
+          "The daily ZeroGPU limit has been reached. Try again after the quota resets.",
         retryable: false,
       },
     });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
-  it("sends nested generation parameters and normalizes a valid provider response", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      Response.json([{ summary_text: "  A concise result.  " }]),
+  it("submits only to the private Space and reads the completed event after heartbeats", async () => {
+    const fetchMock = mockSpace().mockResolvedValueOnce(
+      new Response('event: heartbeat\r\ndata: null\r\n\r\nevent: complete\r\ndata: ["  A concise result.  "]\r\n\r\n'),
     );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const response = await handleSummarizeRequest(
-      postRequest({ text: validSource }),
-      "token",
-    );
-    const payload: unknown = await response.json();
+    const response = await handleSummarizeRequest(postRequest({ text: validSource }), "token");
 
     expect(response.status).toBe(200);
-    expect(payload).toEqual({ ok: true, summary: "A concise result." });
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://router.huggingface.co/hf-inference/models/facebook/bart-large-cnn",
-      expect.objectContaining({
-        body: JSON.stringify({
-          inputs: validSource,
-          parameters: {
-            clean_up_tokenization_spaces: true,
-            generate_parameters: {
-              do_sample: false,
-              max_new_tokens: 13,
-              min_new_tokens: 5,
-            },
-            truncation: "longest_first",
-          },
-        }),
-      }),
-    );
+    expect(await response.json()).toEqual({ ok: true, summary: "A concise result." });
+    const endpoint = space.host + "/gradio_api/call/summarize";
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      "https://huggingface.co/api/whoami-v2",
+      "https://huggingface.co/api/spaces/reader/hisumz-bart",
+      endpoint,
+      endpoint + "/job123",
+    ]);
+    expect(fetchMock.mock.calls[2]?.[1]?.body).toBe(JSON.stringify({ data: [validSource] }));
+    for (const [, options] of fetchMock.mock.calls) {
+      expect(options?.headers).toMatchObject({ Authorization: "Bearer token" });
+      expect(options?.redirect).toBe("error");
+    }
   });
 
+  it("does not forward the token or source to an untrusted host", async () => {
+    const fetchMock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ name: "reader" }))
+      .mockResolvedValueOnce(Response.json({ ...space, host: "https://reader.hf.space.example.org" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await handleSummarizeRequest(postRequest({ text: validSource }), "token");
+    expect(response.status).toBe(502);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["event: heartbeat\ndata: null", "event: complete\ndata: not-json", "event: error\ndata: null"])(
+    "handles incomplete or failed result streams safely",
+    async (stream) => {
+      mockSpace().mockResolvedValueOnce(new Response(stream));
+      const response = await handleSummarizeRequest(postRequest({ text: validSource }), "token");
+      expect(response.ok).toBe(false);
+      expect(await response.json()).toMatchObject({ ok: false, error: { retryable: true } });
+    },
+  );
+
   it("rejects a model result that is not shorter than its source", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>().mockResolvedValue(
-        Response.json([{ summary_text: validSource }]),
-      ),
+    mockSpace().mockResolvedValueOnce(
+      new Response(`event: complete\ndata: ${JSON.stringify([validSource])}\n\n`),
     );
 
     const response = await handleSummarizeRequest(

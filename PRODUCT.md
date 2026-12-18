@@ -46,7 +46,7 @@ The existing product name is HiSumz. Its current public copy describes a focused
 - `src/components/SignedOutLanding.tsx`: current public product copy and four-step workflow.
 - `src/features/summarizer/SummarizerWorkspace.tsx`: current source/result workspace and interactions.
 - `src/features/summarizer/validation.ts` and `src/features/summarizer/types.ts`: client input rules and response contract.
-- `api/summarize.ts` handles server validation and calls the Hugging Face Inference API using `facebook/bart-large-cnn`.
+- `api/summarize.ts` validates requests and calls the private Hugging Face ZeroGPU Space defined in `space/app.py`, running `facebook/bart-large-cnn`.
 - `src/features/auth/`: authentication forms and session behavior.
 - `src/components/Brand.tsx` and `src/assets/favicon.ico`: existing brand assets.
 - Tests under `src/` and `tests/`: automated behavior checks; they do not establish deployed reliability, summary accuracy, or accessibility certification.

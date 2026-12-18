@@ -1,0 +1,3 @@
+# ZeroGPU installs its own compatible version of the spaces SDK.
+torch>=2.8
+transformers==5.27.1

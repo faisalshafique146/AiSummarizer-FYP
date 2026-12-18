@@ -30,10 +30,10 @@ Vercel Function / local Vite API middleware
     |
     | Authorization: Bearer <server-only token>
     v
-Hugging Face Inference API
+Private Gradio Space on Hugging Face ZeroGPU
 ```
 
-The browser calls only the internal `/api/summarize` endpoint. The endpoint validates the request, applies a timeout and deterministic generation limits, attaches the private Hugging Face credential, validates the provider response, and returns a small typed JSON contract.
+The browser calls only the internal `/api/summarize` endpoint. The server checks the input, finds the token owner's private `hisumz-bart` Space, submits a Gradio job, and reads the result stream. It returns a summary or a typed error. The Space runs BART on ZeroGPU. The browser downloads no model files.
 
 Firebase Authentication is initialized once in `src/lib/firebase.ts`. `AuthProvider` owns the single auth-state subscription and exposes the current user, loading state, and auth operations through `useAuth`. Signed-out visitors see the product landing page; authenticated users see the summarizer workspace. Sign-in and sign-up are dedicated routes rather than modal/route hybrids.
 
@@ -48,7 +48,7 @@ Firebase Authentication is initialized once in `src/lib/firebase.ts`. `AuthProvi
 | Styling | Tailwind CSS 4.3 through `@tailwindcss/vite` |
 | Build tooling | Vite 8.2 |
 | Server endpoint | Vercel Function using Web `Request` and `Response` APIs |
-| AI provider | Hugging Face Inference API, `facebook/bart-large-cnn` |
+| AI provider | Hugging Face ZeroGPU Space, `facebook/bart-large-cnn` |
 | Testing | Vitest 5, React Testing Library, `user-event`, jsdom |
 | Static analysis | ESLint 10 with strict type-aware TypeScript and React Hooks rules |
 
@@ -59,6 +59,7 @@ All installed packages and exact versions are recorded in `package.json` and `pa
 ```text
 api/
   summarize.ts                 Vercel summarization endpoint
+space/                         Gradio app, model dependencies and Space metadata
 config/
   summarizeDevPlugin.ts        Local Vite adapter for the same endpoint
 src/
@@ -100,7 +101,7 @@ Requirements: Node.js `22.13+`, `24.x`, or `26+`, as declared in `package.json`,
 
    On PowerShell, use `Copy-Item .env.example .env.local`.
 
-3. Replace the placeholders in `.env.local` with your Firebase web-app configuration and Hugging Face token.
+3. Replace the placeholders in `.env.local` with your Firebase web-app configuration and Hugging Face read token. Complete the Space setup below before generating a summary.
 
 4. Start the application and local API adapter:
 
@@ -118,7 +119,7 @@ Vite serves the frontend and mounts the same handler used by Vercel at `/api/sum
 | `VITE_FIREBASE_AUTH_DOMAIN` | Browser-safe Firebase web configuration | Firebase Authentication domain |
 | `VITE_FIREBASE_PROJECT_ID` | Browser-safe Firebase web configuration | Firebase project identifier |
 | `VITE_FIREBASE_APP_ID` | Browser-safe Firebase web configuration | Firebase web application identifier |
-| `HUGGING_FACE_API_TOKEN` | **Server only** | Authorizes calls from the internal endpoint to Hugging Face |
+| `HUGGING_FACE_API_TOKEN` | **Server only** | Read token from the owner of the private hisumz-bart Space |
 
 Firebase web configuration identifies a client app; it is not equivalent to a private server credential. It should still be paired with appropriate Firebase authorized domains and API-key restrictions.
 
@@ -126,13 +127,19 @@ Never prefix the Hugging Face token with `VITE_`. Vite deliberately exposes `VIT
 
 For Vercel, configure all five variables in Project Settings for each required environment. Environment changes require a new deployment. The included `vercel.json` preserves React Router deep links and configures the API function's maximum duration.
 
+## Deploy the private summarizer
+
+1. Check [ZeroGPU eligibility and quota](https://huggingface.co/docs/hub/en/spaces-zerogpu). The account must be eligible for a free ZeroGPU Space.
+2. Keep `HUGGING_FACE_API_TOKEN` in `.env.local` and Vercel. It needs read access to the private Space.
+3. Sign into Hugging Face as the personal account that owns this token. [Create a Space](https://huggingface.co/new-space) named exactly `hisumz-bart`. Select **Gradio**, the blank template, **ZeroGPU** hardware, and **Private** visibility.
+4. In the Space's **Files** tab choose **Add file → Upload files**. Drag in [app.py](space/app.py), [requirements.txt](space/requirements.txt) and [README.md](space/README.md) from the project’s `space` folder. Keep them at the repository root, replacing the generated template files. Commit the changes. No tokens or environment files belong in the Space.
+5. Wait for **Running** and test with an English passage of at least 30 words. HiSumz discovers the Space from the existing token. Deploy the updated Vercel function to use the same integration in production.
+
 ## Summarization Troubleshooting
 
-If the app reports that inference credits are needed (`PROVIDER_QUOTA_EXCEEDED`), Hugging Face returned HTTP 402. Add credits to the account that owns `HUGGING_FACE_API_TOKEN`; see [Hugging Face pricing and billing](https://huggingface.co/docs/inference-providers/en/pricing). Retrying the request or redeploying alone will not resolve a credit shortage. The internal API returns HTTP 503 with a non-retryable error because the site's service is unavailable.
-
-The token must have **Inference Providers** permission. Keep it in `.env.local` for local development and in Vercel's server environment variables for deployment. If you replace the token, restart the local dev server and redeploy Vercel so each environment uses the new value. Both environments call the same provider through the same handler.
-
-Generation options follow the [summarization API specification](https://huggingface.co/docs/inference-providers/en/tasks/summarization): sampling and length controls belong inside `parameters.generate_parameters`.
+- Missing model or configuration errors can indicate a missing Space, a build in progress, or a read token without access. Check the Space build logs and the account that owns the token.
+- All website requests use the server token's [daily GPU quota](https://huggingface.co/docs/hub/en/spaces-api-endpoints). Wait for the quota to reset if exhausted. The app has no paid Inference Providers fallback.
+- A cold start or a long queue may exceed the 55-second backend timeout. Wait for the Space to finish starting and retry. Vercel's function duration is set to 60 seconds.
 
 ## Quality Checks
 
@@ -160,7 +167,7 @@ npm run build
 
 The original application read a Hugging Face bearer token from browser environment variables and called the provider directly from a React component. Any shipped browser credential can be inspected and reused regardless of whether the UI requires sign-in.
 
-HiSumz now sends text to an internal server-side endpoint. Only that endpoint reads `HUGGING_FACE_API_TOKEN`, and it returns normalized errors rather than raw provider responses. This removes the private token from the client bundle and browser network request. It does not by itself prevent abuse of the public endpoint; see Known Limitations.
+HiSumz now sends text to an internal server-side endpoint. The server uses `HUGGING_FACE_API_TOKEN` to access the private Space and returns normalized errors rather than raw provider responses. This removes the private token from the client bundle and browser network request. It does not by itself prevent abuse of the public endpoint; see Known Limitations.
 
 ## Modernization
 

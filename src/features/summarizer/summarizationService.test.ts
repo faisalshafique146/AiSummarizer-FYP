@@ -87,7 +87,7 @@ describe("summarization client service", () => {
     const error = {
       code: "PROVIDER_QUOTA_EXCEEDED",
       message:
-        "The summarization service needs inference credits. The site owner must add credits before summaries can be generated.",
+        "The daily ZeroGPU limit has been reached. Try again after the quota resets.",
       retryable: false,
     };
     vi.stubGlobal(
